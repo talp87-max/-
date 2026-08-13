@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>דשבורד ניהול משימות</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f4f6f9;
+      color: #333;
+      padding: 20px;
+      direction: rtl;
+    }
+
+    /* התאמת כיווניות לפי שפה */
+    html[dir="ltr"] body {
+      direction: ltr;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .header-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    h1 {
+      color: #2c3e50;
+      font-size: 1.8rem;
+    }
+
+    /* כפתור החלפת שפה */
+    .lang-btn {
+      background-color: #ffffff;
+      color: #2c3e50;
+      border: 1px solid #cbd5e1;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-btn:hover {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    /* דשבורד וסטטיסטיקה */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .stats-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .stat-item {
+      padding: 12px;
+      border-radius: 8px;
+      background-color: #f8f9fa;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-title {
+      font-weight: bold;
+      color: #555;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .chart-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      max-width: 180px;
+      max-height: 180px;
+    }
+
+    /* טופס הוספה */
+    .add-task-form {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      margin-bottom: 30px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .add-task-form input, .add-task-form select, .add-task-form button {
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .add-task-form input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .add-task-form button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .add-task-form button:hover {
+      background-color: #2980b9;
+    }
+
+    /* רשימת משימות */
+    .task-list {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .task-list h2 {
+      margin-bottom: 15px;
+      color: #2c3e50;
+      position: sticky;
+      top: 0;
+      background: white;
+      padding-bottom: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      gap: 10px;
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .task-title {
+      font-size: 1rem;
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .task-status-select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 0.95rem;
+    }
+
+    .btn-delete {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover {
+      background-color: #c0392b;
+    }
+
+    .legend {
+      display: flex;
+      gap: 15px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .color-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 650px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-container">
+      <h1 data-i18n="mainTitle">לוח בקרה וניהול משימות</h1>
+      <button class="lang-btn" onclick="toggleLanguage()">
+        🌐 <span id="lang-btn-text">English</span>
+      </button>
+    </div>
+
+    <!-- דשבורד סטטיסטיקה וגרף -->
+    <div class="dashboard">
+      <div class="card stats-container">
+        <h3 data-i18n="summaryTitle">סיכום משימות</h3>
+        <div class="stat-item">
+          <span class="stat-title" data-i18n="totalTasks">סה"כ משימות:</span>
+          <span class="stat-value" id="total-count">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title" data-i18n="completedTasks">משימות שהסתיימו:</span>
+          <span class="stat-value" id="completed-stats">0 (0%)</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title" data-i18n="uncompletedTasks">משימות שלא הסתיימו:</span>
+          <span class="stat-value" id="uncompleted-stats">0 (0%)</span>
+        </div>
+      </div>
+
+      <div class="card chart-container">
+        <h3 data-i18n="distributionTitle">התפלגות משימות</h3>
+        <canvas id="pieChart"></canvas>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="color-box" style="background-color: #2ecc71;"></div>
+            <span data-i18n="legendCompleted">הסתיימו</span>
+          </div>
+          <div class="legend-item">
+            <div class="color-box" style="background-color: #e74c3c;"></div>
+            <span data-i18n="legendUncompleted">טרם הסתיימו</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- טופס הוספת משימה -->
+    <form class="add-task-form" id="add-task-form">
+      <input type="text" id="task-title" data-i18n-placeholder="taskTitlePlaceholder" placeholder="כותרת המשימה..." required />
+      <select id="task-status">
+        <option value="לא התחיל" data-i18n="statusNotStarted">לא התחיל</option>
+        <option value="בתהליך" data-i18n="statusInProgress">בתהליך</option>
+        <option value="הסתיים" data-i18n="statusCompleted">הסתיים</option>
+      </select>
+      <button type="submit" data-i18n="addTaskBtn">הוסף משימה</button>
+    </form>
+
+    <!-- רשימת המשימות -->
+    <div class="task-list">
+      <h2 data-i18n="taskListTitle">רשימת משימות</h2>
+      <div id="tasks-container">
+        <!-- המשימות ירונדרו לכאן -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // תרגומים (I18n)
+    const translations = {
+      he: {
+        mainTitle: "לוח בקרה וניהול משימות",
+        summaryTitle: "סיכום משימות",
+        totalTasks: 'סה"כ משימות:',
+        completedTasks: "משימות שהסתיימו:",
+        uncompletedTasks: "משימות שלא הסתיימו:",
+        distributionTitle: "התפלגות משימות",
+        legendCompleted: "הסתיימו",
+        legendUncompleted: "טרם הסתיימו",
+        taskTitlePlaceholder: "כותרת המשימה...",
+        addTaskBtn: "הוסף משימה",
+        taskListTitle: "רשימת משימות",
+        statusNotStarted: "לא התחיל",
+        statusInProgress: "בתהליך",
+        statusCompleted: "הסתיים",
+        deleteBtn: "מחק",
+        noTasks: "אין משימות ברשימה.",
+        langBtnText: "English"
+      },
+      en: {
+        mainTitle: "Task Dashboard & Management",
+        summaryTitle: "Task Summary",
+        totalTasks: "Total Tasks:",
+        completedTasks: "Completed Tasks:",
+        uncompletedTasks: "Pending Tasks:",
+        distributionTitle: "Task Distribution",
+        legendCompleted: "Completed",
+        legendUncompleted: "Pending",
+        taskTitlePlaceholder: "Task title...",
+        addTaskBtn: "Add Task",
+        taskListTitle: "Task List",
+        statusNotStarted: "Not Started",
+        statusInProgress: "In Progress",
+        statusCompleted: "Completed",
+        deleteBtn: "Delete",
+        noTasks: "No tasks found.",
+        langBtnText: "עברית"
+      }
+    };
+
+    let currentLang = localStorage.getItem('dashboard_lang') || 'he';
+
+    // הנתונים הראשוניים שסופקו
+    const initialTasksData = [
+      {"userId": 1, "id": 1, "title": "delectus aut autem", "completed": false},
+      {"userId": 1, "id": 2, "title": "quis ut nam facilis et officia qui", "completed": false},
+      {"userId": 1, "id": 3, "title": "fugiat veniam minus", "completed": false},
+      {"userId": 1, "id": 4, "title": "et porro tempora", "completed": true},
+      {"userId": 1, "id": 5, "title": "laboriosam mollitia et enim quasi adipisci quia provident illum", "completed": false},
+      {"userId": 1, "id": 6, "title": "qui ullam ratione quibusdam voluptatem quia omnis", "completed": false},
+      {"userId": 1, "id": 7, "title": "illo expedita consequatur quia in", "completed": false},
+      {"userId": 1, "id": 8, "title": "quo adipisci enim quam ut ab", "completed": true},
+      {"userId": 1, "id": 9, "title": "molestiae perspiciatis ipsa", "completed": false},
+      {"userId": 1, "id": 10, "title": "illo est ratione doloremque quia maiores aut", "completed": true},
+      {"userId": 1, "id": 11, "title": "vero rerum temporibus dolor", "completed": true},
+      {"userId": 1, "id": 12, "title": "ipsa repellendus fugit nisi", "completed": true},
+      {"userId": 1, "id": 13, "title": "et doloremque nulla", "completed": false},
+      {"userId": 1, "id": 14, "title": "repellendus sunt dolores architecto voluptatum", "completed": true},
+      {"userId": 1, "id": 15, "title": "ab voluptatum amet voluptas", "completed": true},
+      {"userId": 1, "id": 16, "title": "accusamus eos facilis sint et aut voluptatem", "completed": true},
+      {"userId": 1, "id": 17, "title": "quo laboriosam deleniti aut qui", "completed": true},
+      {"userId": 1, "id": 18, "title": "dolorum est consequatur ea mollitia in culpa", "completed": false},
+      {"userId": 1, "id": 19, "title": "molestiae ipsa aut voluptatibus pariatur dolor nihil", "completed": true},
+      {"userId": 1, "id": 20, "title": "ullam nobis libero sapiente ad optio sint", "completed": true},
+      {"userId": 2, "id": 21, "title": "suscipit repellat esse quibusdam voluptatem incidunt", "completed": false},
+      {"userId": 2, "id": 22, "title": "distinctio vitae autem nihil ut molestias quo", "completed": true},
+      {"userId": 2, "id": 23, "title": "et itaque necessitatibus maxime molestiae qui quas velit", "completed": false},
+      {"userId": 2, "id": 24, "title": "adipisci non ad dicta qui amet quaerat doloribus ea", "completed": false},
+      {"userId": 2, "id": 25, "title": "voluptas quo tenetur perspiciatis explicabo natus", "completed": true},
+      {"userId": 2, "id": 26, "title": "aliquam aut quasi", "completed": true},
+      {"userId": 2, "id": 27, "title": "veritatis pariatur delectus", "completed": true},
+      {"userId": 2, "id": 28, "title": "nesciunt totam sit blanditiis sit", "completed": false},
+      {"userId": 2, "id": 29, "title": "laborum aut in quam", "completed": false},
+      {"userId": 2, "id": 30, "title": "nemo perspiciatis repellat ut dolor libero commodi blanditiis omnis", "completed": true},
+      {"userId": 2, "id": 31, "title": "repudiandae totam in est sint facere fuga", "completed": false},
+      {"userId": 2, "id": 32, "title": "earum doloribus ea doloremque quis", "completed": false},
+      {"userId": 2, "id": 33, "title": "sint sit aut vero", "completed": false},
+      {"userId": 2, "id": 34, "title": "porro aut necessitatibus eaque distinctio", "completed": false},
+      {"userId": 2, "id": 35, "title": "repellendus veritatis molestias dicta incidunt", "completed": true},
+      {"userId": 2, "id": 36, "title": "excepturi deleniti adipisci voluptatem et neque optio illum ad", "completed": true},
+      {"userId": 2, "id": 37, "title": "sunt cum tempora", "completed": false},
+      {"userId": 2, "id": 38, "title": "totam quia non", "completed": false},
+      {"userId": 2, "id": 39, "title": "doloremque quibusdam asperiores libero corrupti illum qui omnis", "completed": false},
+      {"userId": 2, "id": 40, "title": "totam atque quo nesciunt", "completed": true},
+      {"userId": 3, "id": 41, "title": "aliquid amet impedit consequatur aspernatur placeat eaque fugiat suscipit", "completed": false},
+      {"userId": 3, "id": 42, "title": "rerum perferendis error quia ut eveniet", "completed": false},
+      {"userId": 3, "id": 43, "title": "tempore ut sint quis recusandae", "completed": true},
+      {"userId": 3, "id": 44, "title": "cum debitis quis accusamus doloremque ipsa natus sapiente omnis", "completed": true},
+      {"userId": 3, "id": 45, "title": "velit soluta adipisci molestias reiciendis harum", "completed": false},
+      {"userId": 3, "id": 46, "title": "vel voluptatem repellat nihil placeat corporis", "completed": false},
+      {"userId": 3, "id": 47, "title": "nam qui rerum fugiat accusamus", "completed": false},
+      {"userId": 3, "id": 48, "title": "sit reprehenderit omnis quia", "completed": false},
+      {"userId": 3, "id": 49, "title": "ut necessitatibus aut maiores debitis officia blanditiis velit et", "completed": false},
+      {"userId": 3, "id": 50, "title": "cupiditate necessitatibus ullam aut quis dolor voluptate", "completed": true},
+      {"userId": 3, "id": 51, "title": "distinctio exercitationem ab doloribus", "completed": false},
+      {"userId": 3, "id": 52, "title": "nesciunt dolorum quis recusandae ad pariatur ratione", "completed": false},
+      {"userId": 3, "id": 53, "title": "qui labore est occaecati recusandae aliquid quam", "completed": false},
+      {"userId": 3, "id": 54, "title": "quis et est ut voluptate quam dolor", "completed": true},
+      {"userId": 3, "id": 55, "title": "voluptatum omnis minima qui occaecati provident nulla voluptatem ratione", "completed": true},
+      {"userId": 3, "id": 56, "title": "deleniti ea temporibus enim", "completed": true},
+      {"userId": 3, "id": 57, "title": "pariatur et magnam ea doloribus similique voluptatem rerum quia", "completed": false},
+      {"userId": 3, "id": 58, "title": "est dicta totam qui explicabo doloribus qui dignissimos", "completed": false},
+      {"userId": 3, "id": 59, "title": "perspiciatis velit id laborum placeat iusto et aliquam odio", "completed": false},
+      {"userId": 3, "id": 60, "title": "et sequi qui architecto ut adipisci", "completed": true},
+      {"userId": 4, "id": 61, "title": "odit optio omnis qui sunt", "completed": true},
+      {"userId": 4, "id": 62, "title": "et placeat et tempore aspernatur sint numquam", "completed": false},
+      {"userId": 4, "id": 63, "title": "doloremque aut dolores quidem fuga qui nulla", "completed": true},
+      {"userId": 4, "id": 64, "title": "voluptas consequatur qui ut quia magnam nemo esse", "completed": false},
+      {"userId": 4, "id": 65, "title": "fugiat pariatur ratione ut asperiores necessitatibus magni", "completed": false},
+      {"userId": 4, "id": 66, "title": "rerum eum molestias autem voluptatum sit optio", "completed": false},
+      {"userId": 4, "id": 67, "title": "quia voluptatibus voluptatem quos similique maiores repellat", "completed": false},
+      {"userId": 4, "id": 68, "title": "aut id perspiciatis voluptatem iusto", "completed": false},
+      {"userId": 4, "id": 69, "title": "doloribus sint dolorum ab adipisci itaque dignissimos aliquam suscipit", "completed": false},
+      {"userId": 4, "id": 70, "title": "ut sequi accusantium et mollitia delectus sunt", "completed": false},
+      {"userId": 4, "id": 71, "title": "aut velit saepe ullam", "completed": false},
+      {"userId": 4, "id": 72, "title": "praesentium facilis facere quis harum voluptatibus voluptatem eum", "completed": false},
+      {"userId": 4, "id": 73, "title": "sint amet quia totam corporis qui exercitationem commodi", "completed": true},
+      {"userId": 4, "id": 74, "title": "expedita tempore nobis eveniet laborum maiores", "completed": false},
+      {"userId": 4, "id": 75, "title": "occaecati adipisci est possimus totam", "completed": false},
+      {"userId": 4, "id": 76, "title": "sequi dolorem sed", "completed": true},
+      {"userId": 4, "id": 77, "title": "maiores aut nesciunt delectus exercitationem vel assumenda eligendi at", "completed": false},
+      {"userId": 4, "id": 78, "title": "reiciendis est magnam amet nemo iste recusandae impedit quaerat", "completed": false},
+      {"userId": 4, "id": 79, "title": "eum ipsa maxime ut", "completed": true},
+      {"userId": 4, "id": 80, "title": "tempore molestias dolores rerum sequi voluptates ipsum consequatur", "completed": true},
+      {"userId": 5, "id": 81, "title": "suscipit qui totam", "completed": true},
+      {"userId": 5, "id": 82, "title": "voluptates eum voluptas et dicta", "completed": false},
+      {"userId": 5, "id": 83, "title": "quidem at rerum quis ex aut sit quam", "completed": true},
+      {"userId": 5, "id": 84, "title": "sunt veritatis ut voluptate", "completed": false},
+      {"userId": 5, "id": 85, "title": "et quia ad iste a", "completed": true},
+      {"userId": 5, "id": 86, "title": "incidunt ut saepe autem", "completed": true},
+      {"userId": 5, "id": 87, "title": "laudantium quae eligendi consequatur quia et vero autem", "completed": true},
+      {"userId": 5, "id": 88, "title": "vitae aut excepturi laboriosam sint aliquam et et accusantium", "completed": false},
+      {"userId": 5, "id": 89, "title": "sequi ut omnis et", "completed": true},
+      {"userId": 5, "id": 90, "title": "molestiae nisi accusantium tenetur dolorem et", "completed": true},
+      {"userId": 5, "id": 91, "title": "nulla quis consequatur saepe qui id expedita", "completed": true},
+      {"userId": 5, "id": 92, "title": "in omnis laboriosam", "completed": true},
+      {"userId": 5, "id": 93, "title": "odio iure consequatur molestiae quibusdam necessitatibus quia sint", "completed": true},
+      {"userId": 5, "id": 94, "title": "facilis modi saepe mollitia", "completed": false},
+      {"userId": 5, "id": 95, "title": "vel nihil et molestiae iusto assumenda nemo quo ut", "completed": true},
+      {"userId": 5, "id": 96, "title": "nobis suscipit ducimus enim asperiores voluptas", "completed": false},
+      {"userId": 5, "id": 97, "title": "dolorum laboriosam eos qui iure aliquam", "completed": false},
+      {"userId": 5, "id": 98, "title": "debitis accusantium ut quo facilis nihil quis sapiente necessitatibus", "completed": true},
+      {"userId": 5, "id": 99, "title": "neque voluptates ratione", "completed": false},
+      {"userId": 5, "id": 100, "title": "excepturi a et neque qui expedita vel voluptate", "completed": false},
+      {"userId": 6, "id": 101, "title": "explicabo enim cumque porro aperiam occaecati minima", "completed": false},
+      {"userId": 6, "id": 102, "title": "sed ab consequatur", "completed": false},
+      {"userId": 6, "id": 103, "title": "non sunt delectus illo nulla tenetur enim omnis", "completed": false},
+      {"userId": 6, "id": 104, "title": "excepturi non laudantium quo", "completed": false},
+      {"userId": 6, "id": 105, "title": "totam quia dolorem et illum repellat voluptas optio", "completed": true},
+      {"userId": 6, "id": 106, "title": "ad illo quis voluptatem temporibus", "completed": true},
+      {"userId": 6, "id": 107, "title": "praesentium facilis omnis laudantium fugit ad iusto nihil nesciunt", "completed": false},
+      {"userId": 6, "id": 108, "title": "a eos eaque nihil et exercitationem incidunt delectus", "completed": true},
+      {"userId": 6, "id": 109, "title": "autem temporibus harum quisquam in culpa", "completed": true},
+      {"userId": 6, "id": 110, "title": "aut aut ea corporis", "completed": true},
+      {"userId": 6, "id": 111, "title": "magni accusantium labore et id quis provident", "completed": false},
+      {"userId": 6, "id": 112, "title": "consectetur impedit quisquam qui deserunt non rerum consequuntur eius", "completed": false},
+      {"userId": 6, "id": 113, "title": "quia atque aliquam sunt impedit voluptatum rerum assumenda nisi", "completed": false},
+      {"userId": 6, "id": 114, "title": "cupiditate quos possimus corporis quisquam exercitationem beatae", "completed": false},
+      {"userId": 6, "id": 115, "title": "sed et ea eum", "completed": false},
+      {"userId": 6, "id": 116, "title": "ipsa dolores vel facilis ut", "completed": true},
+      {"userId": 6, "id": 117, "title": "sequi quae est et qui qui eveniet asperiores", "completed": false},
+      {"userId": 6, "id": 118, "title": "quia modi consequatur vero fugiat", "completed": false},
+      {"userId": 6, "id": 119, "title": "corporis ducimus ea perspiciatis iste", "completed": false},
+      {"userId": 6, "id": 120, "title": "dolorem laboriosam vel voluptas et aliquam quasi", "completed": false},
+      {"userId": 7, "id": 121, "title": "inventore aut nihil minima laudantium hic qui omnis", "completed": true},
+      {"userId": 7, "id": 122, "title": "provident aut nobis culpa", "completed": true},
+      {"userId": 7, "id": 123, "title": "esse et quis iste est earum aut impedit", "completed": false},
+      {"userId": 7, "id": 124, "title": "qui consectetur id", "completed": false},
+      {"userId": 7, "id": 125, "title": "aut quasi autem iste tempore illum possimus", "completed": false},
+      {"userId": 7, "id": 126, "title": "ut asperiores perspiciatis veniam ipsum rerum saepe", "completed": true},
+      {"userId": 7, "id": 127, "title": "voluptatem libero consectetur rerum ut", "completed": true},
+      {"userId": 7, "id": 128, "title": "eius omnis est qui voluptatem autem", "completed": false},
+      {"userId": 7, "id": 129, "title": "rerum culpa quis harum", "completed": false},
+      {"userId": 7, "id": 130, "title": "nulla aliquid eveniet harum laborum libero alias ut unde", "completed": true},
+      {"userId": 7, "id": 131, "title": "qui ea incidunt quis", "completed": false},
+      {"userId": 7, "id": 132, "title": "qui molestiae voluptatibus velit iure harum quisquam", "completed": true},
+      {"userId": 7, "id": 133, "title": "et labore eos enim rerum consequatur sunt", "completed": true},
+      {"userId": 7, "id": 134, "title": "molestiae doloribus et laborum quod ea", "completed": false},
+      {"userId": 7, "id": 135, "title": "facere ipsa nam eum voluptates reiciendis vero qui", "completed": false},
+      {"userId": 7, "id": 136, "title": "asperiores illo tempora fuga sed ut quasi adipisci", "completed": false},
+      {"userId": 7, "id": 137, "title": "qui sit non", "completed": false},
+      {"userId": 7, "id": 138, "title": "placeat minima consequatur rem qui ut", "completed": true},
+      {"userId": 7, "id": 139, "title": "consequatur doloribus id possimus voluptas a voluptatem", "completed": false},
+      {"userId": 7, "id": 140, "title": "aut consectetur in blanditiis deserunt quia sed laboriosam", "completed": true},
+      {"userId": 8, "id": 141, "title": "explicabo consectetur debitis voluptates quas quae culpa rerum non", "completed": true},
+      {"userId": 8, "id": 142, "title": "maiores accusantium architecto necessitatibus reiciendis ea aut", "completed": true},
+      {"userId": 8, "id": 143, "title": "eum non recusandae cupiditate animi", "completed": false},
+      {"userId": 8, "id": 144, "title": "ut eum exercitationem sint", "completed": false},
+      {"userId": 8, "id": 145, "title": "beatae qui ullam incidunt voluptatem non nisi aliquam", "completed": false},
+      {"userId": 8, "id": 146, "title": "molestiae suscipit ratione nihil odio libero impedit vero totam", "completed": true},
+      {"userId": 8, "id": 147, "title": "eum itaque quod reprehenderit et facilis dolor autem ut", "completed": true},
+      {"userId": 8, "id": 148, "title": "esse quas et quo quasi exercitationem", "completed": false},
+      {"userId": 8, "id": 149, "title": "animi voluptas quod perferendis est", "completed": false},
+      {"userId": 8, "id": 150, "title": "eos amet tempore laudantium fugit a", "completed": false},
+      {"userId": 8, "id": 151, "title": "accusamus adipisci dicta qui quo ea explicabo sed vero", "completed": true},
+      {"userId": 8, "id": 152, "title": "odit eligendi recusandae doloremque cumque non", "completed": false},
+      {"userId": 8, "id": 153, "title": "ea aperiam consequatur qui repellat eos", "completed": false},
+      {"userId": 8, "id": 154, "title": "rerum non ex sapiente", "completed": true},
+      {"userId": 8, "id": 155, "title": "voluptatem nobis consequatur et assumenda magnam", "completed": true},
+      {"userId": 8, "id": 156, "title": "nam quia quia nulla repellat assumenda quibusdam sit nobis", "completed": true},
+      {"userId": 8, "id": 157, "title": "dolorem veniam quisquam deserunt repellendus", "completed": true},
+      {"userId": 8, "id": 158, "title": "debitis vitae delectus et harum accusamus aut deleniti a", "completed": true},
+      {"userId": 8, "id": 159, "title": "debitis adipisci quibusdam aliquam sed dolore ea praesentium nobis", "completed": true},
+      {"userId": 8, "id": 160, "title": "et praesentium aliquam est", "completed": false},
+      {"userId": 9, "id": 161, "title": "ex hic consequuntur earum omnis alias ut occaecati culpa", "completed": true},
+      {"userId": 9, "id": 162, "title": "omnis laboriosam molestias animi sunt dolore", "completed": true},
+      {"userId": 9, "id": 163, "title": "natus corrupti maxime laudantium et voluptatem laboriosam odit", "completed": false},
+      {"userId": 9, "id": 164, "title": "reprehenderit quos aut aut consequatur est sed", "completed": false},
+      {"userId": 9, "id": 165, "title": "fugiat perferendis sed aut quidem", "completed": false},
+      {"userId": 9, "id": 166, "title": "quos quo possimus suscipit minima ut", "completed": false},
+      {"userId": 9, "id": 167, "title": "et quis minus quo a asperiores molestiae", "completed": false},
+      {"userId": 9, "id": 168, "title": "recusandae quia qui sunt libero", "completed": false},
+      {"userId": 9, "id": 169, "title": "ea odio perferendis officiis", "completed": true},
+      {"userId": 9, "id": 170, "title": "quisquam aliquam quia doloribus aut", "completed": false},
+      {"userId": 9, "id": 171, "title": "fugiat aut voluptatibus corrupti deleniti velit iste odio", "completed": true},
+      {"userId": 9, "id": 172, "title": "et provident amet rerum consectetur et voluptatum", "completed": false},
+      {"userId": 9, "id": 173, "title": "harum ad aperiam quis", "completed": false},
+      {"userId": 9, "id": 174, "title": "similique aut quo", "completed": false},
+      {"userId": 9, "id": 175, "title": "laudantium eius officia perferendis provident perspiciatis asperiores", "completed": true},
+      {"userId": 9, "id": 176, "title": "magni soluta corrupti ut maiores rem quidem", "completed": false},
+      {"userId": 9, "id": 177, "title": "et placeat temporibus voluptas est tempora quos quibusdam", "completed": false},
+      {"userId": 9, "id": 178, "title": "nesciunt itaque commodi tempore", "completed": true},
+      {"userId": 9, "id": 179, "title": "omnis consequuntur cupiditate impedit itaque ipsam quo", "completed": true},
+      {"userId": 9, "id": 180, "title": "debitis nisi et dolorem repellat et", "completed": true},
+      {"userId": 10, "id": 181, "title": "ut cupiditate sequi aliquam fuga maiores", "completed": false},
+      {"userId": 10, "id": 182, "title": "inventore saepe cumque et aut illum enim", "completed": true},
+      {"userId": 10, "id": 183, "title": "omnis nulla eum aliquam distinctio", "completed": true},
+      {"userId": 10, "id": 184, "title": "molestias modi perferendis perspiciatis", "completed": false},
+      {"userId": 10, "id": 185, "title": "voluptates dignissimos sed doloribus animi quaerat aut", "completed": false},
+      {"userId": 10, "id": 186, "title": "explicabo odio est et", "completed": false},
+      {"userId": 10, "id": 187, "title": "consequuntur animi possimus", "completed": false},
+      {"userId": 10, "id": 188, "title": "vel non beatae est", "completed": true},
+      {"userId": 10, "id": 189, "title": "culpa eius et voluptatem et", "completed": true},
+      {"userId": 10, "id": 190, "title": "accusamus sint iusto et voluptatem exercitationem", "completed": true},
+      {"userId": 10, "id": 191, "title": "temporibus atque distinctio omnis eius impedit tempore molestias pariatur", "completed": true},
+      {"userId": 10, "id": 192, "title": "ut quas possimus exercitationem sint voluptates", "completed": false},
+      {"userId": 10, "id": 193, "title": "rerum debitis voluptatem qui eveniet tempora distinctio a", "completed": true},
+      {"userId": 10, "id": 194, "title": "sed ut vero sit molestiae", "completed": false},
+      {"userId": 10, "id": 195, "title": "rerum ex veniam mollitia voluptatibus pariatur", "completed": true},
+      {"userId": 10, "id": 196, "title": "consequuntur aut ut fugit similique", "completed": true},
+      {"userId": 10, "id": 197, "title": "dignissimos quo nobis earum saepe", "completed": true},
+      {"userId": 10, "id": 198, "title": "quis eius est sint explicabo", "completed": true},
+      {"userId": 10, "id": 199, "title": "numquam repellendus a magnam", "completed": true},
+      {"userId": 10, "id": 200, "title": "ipsam aperiam voluptates qui", "completed": false}
+    ];
+
+    const STORAGE_KEY = 'dashboard_tasks_data';
+
+    function initData() {
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        const formattedTasks = initialTasksData.map(task => ({
+          id: task.id,
+          title: task.title,
+          status: task.completed ? 'הסתיים' : 'לא התחיל'
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(formattedTasks));
+      }
+    }
+
+    function getTasks() {
+      const tasks = localStorage.getItem(STORAGE_KEY);
+      return tasks ? JSON.parse(tasks) : [];
+    }
+
+    function saveTasks(tasks) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    // החלפת שפה
+    function toggleLanguage() {
+      currentLang = currentLang === 'he' ? 'en' : 'he';
+      localStorage.setItem('dashboard_lang', currentLang);
+      applyLanguage();
+      render();
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'he' ? 'rtl' : 'ltr';
+
+      const t = translations[currentLang];
+
+      // עדכון טקסטים קבועים
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      // עדכון Placeholders
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (t[key]) el.placeholder = t[key];
+      });
+
+      // עדכון כפתור החלפת השפה
+      document.getElementById('lang-btn-text').textContent = t.langBtnText;
+    }
+
+    // הוספת משימה
+    document.getElementById('add-task-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('task-title');
+      const statusSelect = document.getElementById('task-status');
+
+      const newTask = {
+        id: Date.now(),
+        title: titleInput.value.trim(),
+        status: statusSelect.value
+      };
+
+      const tasks = getTasks();
+      tasks.unshift(newTask);
+      saveTasks(tasks);
+
+      titleInput.value = '';
+      statusSelect.value = 'לא התחיל';
+
+      render();
+    });
+
+    // עדכון סטטוס
+    function updateTaskStatus(id, newStatus) {
+      const tasks = getTasks();
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.status = newStatus;
+        saveTasks(tasks);
+        render();
+      }
+    }
+
+    // מחיקת משימה
+    function deleteTask(id) {
+      let tasks = getTasks();
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks(tasks);
+      render();
+    }
+
+    // ציור גרף עוגה
+    function drawPieChart(completed, uncompleted) {
+      const canvas = document.getElementById('pieChart');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 180;
+      canvas.height = 180;
+
+      const total = completed + uncompleted;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (total === 0) {
+        ctx.beginPath();
+        ctx.arc(90, 90, 80, 0, 2 * Math.PI);
+        ctx.fillStyle = '#e0e0e0';
+        ctx.fill();
+        return;
+      }
+
+      const completedAngle = (completed / total) * 2 * Math.PI;
+
+      // גזרה ירוקה - הסתיים
+      ctx.beginPath();
+      ctx.moveTo(90, 90);
+      ctx.arc(90, 90, 80, 0, completedAngle);
+      ctx.closePath();
+      ctx.fillStyle = '#2ecc71';
+      ctx.fill();
+
+      // גזרה אדומה - טרם הסתיים
+      ctx.beginPath();
+      ctx.moveTo(90, 90);
+      ctx.arc(90, 90, 80, completedAngle, 2 * Math.PI);
+      ctx.closePath();
+      ctx.fillStyle = '#e74c3c';
+      ctx.fill();
+    }
+
+    // רינדור
+    function render() {
+      const tasks = getTasks();
+      const container = document.getElementById('tasks-container');
+      const t = translations[currentLang];
+      container.innerHTML = '';
+
+      let completedCount = 0;
+
+      if (tasks.length === 0) {
+        container.innerHTML = `<p style="color: #777;">${t.noTasks}</p>`;
+      } else {
+        tasks.forEach(task => {
+          if (task.status === 'הסתיים') {
+            completedCount++;
+          }
+
+          const item = document.createElement('div');
+          item.className = 'task-item';
+
+          item.innerHTML = `
+            <span class="task-title">${task.title}</span>
+            <select class="task-status-select" onchange="updateTaskStatus(${task.id}, this.value)">
+              <option value="לא התחיל" ${task.status === 'לא התחיל' ? 'selected' : ''}>${t.statusNotStarted}</option>
+              <option value="בתהליך" ${task.status === 'בתהליך' ? 'selected' : ''}>${t.statusInProgress}</option>
+              <option value="הסתיים" ${task.status === 'הסתיים' ? 'selected' : ''}>${t.statusCompleted}</option>
+            </select>
+            <button class="btn-delete" onclick="deleteTask(${task.id})">${t.deleteBtn}</button>
+          `;
+
+          container.appendChild(item);
+        });
+      }
+
+      const totalTasks = tasks.length;
+      const uncompletedCount = totalTasks - completedCount;
+
+      const completedPct = totalTasks > 0 ? ((completedCount / totalTasks) * 100).toFixed(1) : 0;
+      const uncompletedPct = totalTasks > 0 ? ((uncompletedCount / totalTasks) * 100).toFixed(1) : 0;
+
+      document.getElementById('total-count').textContent = totalTasks;
+      document.getElementById('completed-stats').textContent = `${completedCount} (${completedPct}%)`;
+      document.getElementById('uncompleted-stats').textContent = `${uncompletedCount} (${uncompletedPct}%)`;
+
+      drawPieChart(completedCount, uncompletedCount);
+    }
+
+    // ריצה ראשונית
+    initData();
+    applyLanguage();
+    render();
+  </script>
+</body>
+</html>
